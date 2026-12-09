@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Redundancy Removal System — Cloud Validation Console</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="eyebrow">
+          <span class="pulse-dot"></span>
+          APPEND-ONLY CLOUD DATABASE GUARDRAIL
+        </div>
+        <h1>Data Redundancy Removal System</h1>
+        <p class="subtitle">
+          Real-time schema verification, SHA-256 canonicalization, Redundant vs. False-Positive disambiguation, and automated database compaction.
+        </p>
+      </div>
+      <div class="toolbar-actions">
+        <span id="integrity-pill" class="pill pill-ok">Checking Integrity...</span>
+        <button id="btn-seed" class="btn btn-primary">
+          <span class="btn-icon">▶</span> Run Sample Stream
+        </button>
+        <button id="btn-stage-legacy" class="btn btn-secondary">
+          <span class="btn-icon">⬇</span> Stage Legacy Dump
+        </button>
+        <button id="btn-compact" class="btn btn-accent">
+          <span class="btn-icon">✦</span> Compact &amp; Cleanse DB
+        </button>
+        <button id="btn-reset" class="btn btn-danger">Reset DB</button>
+      </div>
+    </header>
+
+    <!-- KPI Grid -->
+    <section class="kpi-grid">
+      <div class="kpi-card kpi-green">
+        <div class="kpi-top">
+          <span class="kpi-label">Verified Cloud Records</span>
+          <span class="kpi-badge-mini">APPEND-ONLY</span>
+        </div>
+        <div class="kpi-value" id="kpi-stored">0</div>
+        <div class="kpi-sub" id="kpi-stored-sub">0 unique · 0 false positives cleared</div>
+      </div>
+
+      <div class="kpi-card kpi-amber">
+        <div class="kpi-top">
+          <span class="kpi-label">Duplicates Blocked</span>
+          <span class="kpi-badge-mini">PREVENTED</span>
+        </div>
+        <div class="kpi-value warn" id="kpi-blocked">0</div>
+        <div class="kpi-sub" id="kpi-blocked-sub">0 exact · 0 near-redundant</div>
+      </div>
+
+      <div class="kpi-card kpi-cyan">
+        <div class="kpi-top">
+          <span class="kpi-label">False Positives Cleared</span>
+          <span class="kpi-badge-mini">DISAMBIGUATED</span>
+        </div>
+        <div class="kpi-value info" id="kpi-fp">0</div>
+        <div class="kpi-sub" id="kpi-fp-sub">0% of candidate alerts safely appended</div>
+      </div>
+
+      <div class="kpi-card kpi-purple">
+        <div class="kpi-top">
+          <span class="kpi-label">Storage Saved &amp; Speed</span>
+          <span class="kpi-badge-mini">EFFICIENCY</span>
+        </div>
+        <div class="kpi-value ok" id="kpi-saved">0 B</div>
+        <div class="kpi-sub" id="kpi-saved-sub">Avg validation: 0.00 ms</div>
+      </div>
+    </section>
+
+    <!-- Visual Pipeline & Distribution Strip -->
+    <section class="analytics-strip">
+      <div class="strip-card">
+        <div class="strip-header">
+          <h3>Validation Pipeline Stages</h3>
+          <span class="muted" id="pipeline-status-text">Ready for incoming entries</span>
+        </div>
+        <div class="pipeline-steps" id="pipeline-steps">
+          <div class="p-step" data-stage="schema">
+            <span class="p-num">1</span>
+            <div>
+              <div class="p-title">Schema &amp; Format</div>
+              <div class="p-desc">Required fields &amp; types</div>
+            </div>
+          </div>
+          <div class="p-arrow">→</div>
+          <div class="p-step" data-stage="hash">
+            <span class="p-num">2</span>
+            <div>
+              <div class="p-title">SHA-256 &amp; Keys</div>
+              <div class="p-desc">Canonical hash &amp; ID index</div>
+            </div>
+          </div>
+          <div class="p-arrow">→</div>
+          <div class="p-step" data-stage="similarity">
+            <span class="p-num">3</span>
+            <div>
+              <div class="p-title">Similarity Scoring</div>
+              <div class="p-desc">Levenshtein · Dice · Jaccard</div>
+            </div>
+          </div>
+          <div class="p-arrow">→</div>
+          <div class="p-step" data-stage="disambiguate">
+            <span class="p-num">4</span>
+            <div>
+              <div class="p-title">FP Disambiguation</div>
+              <div class="p-desc">Discriminating conflict check</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="strip-card">
+        <div class="strip-header">
+          <h3>Classification Distribution</h3>
+          <span class="muted" id="dist-total-text">0 total processed</span>
+        </div>
+        <div class="dist-bar" id="dist-bar">
+          <div class="dist-empty">No processed traffic yet</div>
+        </div>
+        <div class="dist-legend" id="dist-legend">
+          <span><i class="dot dot-unique"></i>Unique: <strong id="leg-unique">0</strong></span>
+          <span><i class="dot dot-fp"></i>False Positive: <strong id="leg-fp">0</strong></span>
+          <span><i class="dot dot-exact"></i>Exact Dup: <strong id="leg-exact">0</strong></span>
+          <span><i class="dot dot-near"></i>Near Dup: <strong id="leg-near">0</strong></span>
+          <span><i class="dot dot-invalid"></i>Invalid/Conflict: <strong id="leg-invalid">0</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Workspace -->
+    <main class="workspace-grid">
+      <!-- Left: Validation & Ingestion Studio -->
+      <section class="panel studio-panel">
+        <div class="panel-header">
+          <h2>Validation &amp; Ingestion Studio</h2>
+          <div class="mode-switch">
+            <button type="button" class="mode-btn active" data-mode="single">Single Entry</button>
+            <button type="button" class="mode-btn" data-mode="batch">Batch JSON</button>
+          </div>
+        </div>
+
+        <!-- Single Mode -->
+        <div id="mode-single" class="mode-pane active">
+          <div class="preset-chips">
+            <span class="chips-label">Quick Presets:</span>
+            <button type="button" class="chip" data-preset="unique">Unique Customer</button>
+            <button type="button" class="chip" data-preset="exact_dup">Exact Dup</button>
+            <button type="button" class="chip" data-preset="near_dup">Near Dup</button>
+            <button type="button" class="chip chip-fp" data-preset="fp_email">FP: New Email</button>
+            <button type="button" class="chip chip-fp" data-preset="fp_node">FP: Node-09</button>
+            <button type="button" class="chip chip-bad" data-preset="conflict">ID Hijack</button>
+            <button type="button" class="chip chip-bad" data-preset="invalid">Invalid</button>
+          </div>
+
+          <form id="ingest-form" class="ingest-form">
+            <div class="form-row two-col">
+              <label>
+                <span>External ID</span>
+                <input type="text" id="f-external-id" placeholder="e.g. CUST-4010" />
+              </label>
+              <label>
+                <span>Entity Type</span>
+                <select id="f-entity-type">
+                  <option value="record">record</option>
+                  <option value="customer">customer</option>
+                  <option value="transaction">transaction</option>
+                  <option value="telemetry">telemetry</option>
+                  <option value="document">document</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="form-row two-col">
+              <label>
+                <span>Title / Name</span>
+                <input type="text" id="f-title" placeholder="e.g. CPU Utilization Spike Alert" />
+              </label>
+              <label>
+                <span>Email</span>
+                <input type="text" id="f-email" placeholder="e.g. alice.chen@acme-cloud.io" />
+              </label>
+            </div>
+
+            <div class="form-row two-col">
+              <label>
+                <span>Category</span>
+                <input type="text" id="f-category" placeholder="e.g. infrastructure" />
+              </label>
+              <label>
+                <span>Amount / Metric</span>
+                <input type="text" id="f-amount" placeholder="e.g. 149.00" />
+              </label>
+            </div>
+
+            <div class="form-row">
+              <label>
+                <span>Content / Description</span>
+                <textarea id="f-content" rows="3" placeholder="Describe the data entry payload..."></textarea>
+              </label>
+            </div>
+
+            <div class="form-row">
+              <label>
+                <span>Metadata JSON (discriminating attributes)</span>
+                <input type="text" id="f-metadata" value="{}" placeholder='{"host":"worker-node-01","region":"us-east-1"}' />
+              </label>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" id="btn-clear-form" class="btn btn-ghost">Clear</button>
+              <button type="button" id="btn-dry-run" class="btn btn-secondary">Dry-Run Check</button>
+              <button type="submit" class="btn btn-primary">Validate &amp; Append</button>
+            </div>
+          </form>
+
+          <!-- Explainable Verdict Box -->
+          <div id="verdict-box" class="verdict-box hidden">
+            <div class="verdict-top">
+              <span id="verdict-badge" class="badge">UNIQUE</span>
+              <span id="verdict-action" class="action-tag">APPEND</span>
+              <span id="verdict-meta" class="verdict-meta"></span>
+            </div>
+            <ul id="verdict-reasons" class="verdict-reasons"></ul>
+            <div id="verdict-bars" class="similarity-bars"></div>
+          </div>
+        </div>
+
+        <!-- Batch Mode -->
+        <div id="mode-batch" class="mode-pane">
+          <p class="muted batch-help">
+            Paste a JSON array of records or upload a <code>.json</code> file. Intra-batch duplicates and existing Cloud DB matches are detected automatically.
+          </p>
+          <div class="file-upload-row">
+            <input type="file" id="batch-file-input" accept=".json,application/json" />
+            <button type="button" id="btn-load-sample-batch" class="btn btn-secondary">Load Sample Array</button>
+          </div>
+          <textarea id="batch-json-input" rows="11" class="code-textarea" placeholder='[
+  { "external_id": "B-1", "title": "Payment Gateway Event", "content": "Processed invoice 101", "amount": 50 },
+  { "title": "payment gateway event", "content": "Processed invoice 101!" }
+]'></textarea>
+          <div class="form-actions">
+            <button type="button" id="btn-run-batch" class="btn btn-primary">Run Batch Deduplication</button>
+          </div>
+          <div id="batch-summary-box" class="verdict-box hidden"></div>
+        </div>
+      </section>
+
+      <!-- Right: Database, Audit & Legacy Explorer -->
+      <section class="panel explorer-panel">
+        <div class="panel-header explorer-header">
+          <div class="tabs">
+            <button class="tab active" data-tab="cloud">
+              Cloud Database <span class="tab-count" id="tab-cloud-count">0</span>
+            </button>
+            <button class="tab" data-tab="audit">
+              Audit Log <span class="tab-count" id="tab-audit-count">0</span>
+            </button>
+            <button class="tab" data-tab="legacy">
+              Legacy Staging <span class="tab-count" id="tab-legacy-count">0</span>
+            </button>
+          </div>
+          <div class="explorer-controls">
+            <select id="class-filter" class="filter-select" aria-label="Filter by classification">
+              <option value="">All Classifications</option>
+              <option value="UNIQUE">UNIQUE</option>
+              <option value="FALSE_POSITIVE">FALSE_POSITIVE</option>
+              <option value="EXACT_REDUNDANT">EXACT_REDUNDANT</option>
+              <option value="NEAR_REDUNDANT">NEAR_REDUNDANT</option>
+              <option value="CONFLICT_INVALID">CONFLICT_INVALID</option>
+              <option value="INVALID">INVALID</option>
+            </select>
+            <input type="text" id="search-input" placeholder="Search title, ID, email..." />
+          </div>
+        </div>
+
+        <div id="tab-cloud" class="tab-content active">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Classification</th>
+                  <th>Title / Identity</th>
+                  <th>Payload Content</th>
+                  <th>SHA-256</th>
+                </tr>
+              </thead>
+              <tbody id="cloud-tbody"></tbody>
+            </table>
+          </div>
+          <div class="table-footer-hint">Click any row to inspect full record JSON, metadata, and SHA-256 fingerprint.</div>
+        </div>
+
+        <div id="tab-audit" class="tab-content">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Classification</th>
+                  <th>Action</th>
+                  <th>Incoming Entry</th>
+                  <th>Similarity</th>
+                  <th>Decision Reason</th>
+                </tr>
+              </thead>
+              <tbody id="audit-tbody"></tbody>
+            </table>
+          </div>
+          <div class="table-footer-hint">Click any audit entry to view the full validation decision &amp; raw payload.</div>
+        </div>
+
+        <div id="tab-legacy" class="tab-content">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Stage ID</th>
+                  <th>Status</th>
+                  <th>Payload Preview</th>
+                  <th>Size</th>
+                  <th>Staged At</th>
+                </tr>
+              </thead>
+              <tbody id="legacy-tbody"></tbody>
+            </table>
+          </div>
+          <div class="table-footer-hint">Use "Stage Legacy Dump" then "Compact &amp; Cleanse DB" to deduplicate and migrate verified records.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Detail Inspector Modal -->
+  <div id="detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Record Inspector</h3>
+        <button type="button" id="modal-close" class="btn btn-ghost">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

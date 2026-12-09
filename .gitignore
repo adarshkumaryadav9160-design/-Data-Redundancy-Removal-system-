@@ -1,0 +1,12 @@
+# Dependencies
+node_modules/
+
+# Runtime SQLite database files
+data/*.sqlite
+data/*.sqlite-wal
+data/*.sqlite-shm
+
+# Logs and OS artifacts
+*.log
+.DS_Store
+Thumbs.db
